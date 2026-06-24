@@ -4,8 +4,16 @@
 
 ### A free, open-source video and audio downloader for Chrome — find and save media from any web page
 
+<a href="https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo">
+  <img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Now-4f46e5?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install from the Chrome Web Store" />
+</a>
+
+<br /><br />
+
+[![Chrome Web Store Version](https://img.shields.io/chrome-web-store/v/ddabljeecabankgggocbidpkhgiggjeo?label=version)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
+[![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/ddabljeecabankgggocbidpkhgiggjeo?label=users)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
+[![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/ddabljeecabankgggocbidpkhgiggjeo?label=rating)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](LICENSE)
-[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-7c3aed.svg)](manifest.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-22c55e.svg)](CONTRIBUTING.md)
 [![Stars](https://img.shields.io/github/stars/riponcm/media-grabber?style=social)](https://github.com/riponcm/media-grabber/stargazers)
 
@@ -78,12 +86,18 @@ pause/resume, and WebM or WAV output.
 
 ## Installation
 
-This extension is unpacked (developer) and needs no build step.
+### From the Chrome Web Store (recommended)
 
-1. Open Chrome and go to `chrome://extensions`.
-2. Enable **Developer mode** using the toggle in the top-right corner.
-3. Click **Load unpacked**.
-4. Select the project folder.
+**[➜ Install Media Grabber](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)** — one click, with automatic updates.
+
+### From source (for developers)
+
+No build step required:
+
+1. Download or clone this repository.
+2. Open Chrome and go to `chrome://extensions`.
+3. Enable **Developer mode** using the toggle in the top-right corner.
+4. Click **Load unpacked** and select the project folder.
 5. Pin **Media Grabber** from the extensions menu.
 
 ## Usage
