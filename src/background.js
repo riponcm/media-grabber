@@ -118,8 +118,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "dom-media": {
       if (!sender.tab) break;
       for (const item of message.items) {
-        const kind =
-          classify(item.url) ?? (item.url.startsWith("blob:") ? "blob" : "file");
+        // Only surface DOM sources we can actually download (a real file/stream URL).
+        // Skip blob:/MediaSource elements — they can't be downloaded, only recorded.
+        const kind = classify(item.url);
+        if (!kind) continue;
         addMedia(sender.tab.id, {
           url: item.url,
           kind,
