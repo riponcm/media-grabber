@@ -21,11 +21,14 @@
 
 ---
 
-**Media Grabber** is a fast, lightweight **video and audio downloader** built as a dependency-free
-Chrome extension (Manifest V3). It automatically detects the real media source behind any web page
-so you can **download video and audio in one click** — even when the site has no download button.
-For adaptive **HLS and DASH streams** (`.m3u8`, `.mpd`), it generates a ready-to-run **FFmpeg**
-command to save them.
+**Media Grabber is a free, open-source video downloader, audio downloader and tab recorder
+extension for Chrome.** It detects the real media source behind any web page so you can save
+audio and video in one click — even when the site offers no download button.
+
+Built as a dependency-free Manifest V3 extension, it also reads adaptive **HLS and DASH**
+streams (`.m3u8`, `.mpd`) to list every available quality, saves HLS streams directly by
+joining their segments, and includes a **browser audio recorder** for media that is streamed
+in memory and cannot be saved as a file.
 
 _An open-source project by **[Matily](https://matily.org)** — free, non-profit software for everyone._
 
@@ -44,17 +47,31 @@ A quick run through detection, one-click download, and the built-in recorder:
 
 <div align="center">
 
-**Detect and download media from any page** — the toolbar popup lists every audio/video
-source it finds, with one-click download.
+**Find and download media from any page** — the toolbar popup lists every audio and video
+source it finds, with format, size and a one-click download.
 
-<img src="assets/screenshot-detect.png" alt="Media Grabber popup detecting media on a page" width="820" />
+<img src="assets/screenshot-detect.png" alt="Video downloader popup listing detected MP4 and HLS media with quality and file size" width="820" />
+
+<br />
+
+**Every quality, ranked best first** — Media Grabber reads the stream manifest and lists each
+rendition, so you are never stuck with the low-bitrate copy the player happened to load.
+
+<img src="assets/screenshot-quality.png" alt="Media Grabber listing 1080p and 720p renditions of the same video" width="820" />
 
 <br />
 
 **Record tab audio, microphone, or both** — a docked side panel with a live waveform,
-pause/resume, and WebM or WAV output.
+pause and resume, and WebM or WAV output.
 
-<img src="assets/screenshot-recorder.png" alt="Media Grabber recorder side panel" width="820" />
+<img src="assets/screenshot-recorder.png" alt="Browser audio recorder extension capturing tab audio with a live waveform" width="820" />
+
+<br />
+
+**Save streams without extra tools** — HLS segments are fetched and joined into a single
+file, with no re-encoding and no quality loss.
+
+<img src="assets/screenshot-streams.png" alt="HLS stream downloader progress showing segments being joined into one file" width="820" />
 
 </div>
 
@@ -65,8 +82,14 @@ pause/resume, and WebM or WAV output.
 - **Page detection.** Scans the DOM for `<audio>` and `<video>` elements, including the source
   that is actually playing.
 - **One-click downloads.** Saves direct files through the browser's own download manager.
-- **Stream support.** Detects HLS and DASH playlists (`.m3u8`, `.mpd`) and produces a copy-paste
-  FFmpeg command to save them.
+- **Quality selection.** Reads the stream manifest and lists every rendition it offers
+  (1080p, 720p, and so on), ranked highest first, so you never end up with the low-bitrate
+  copy an adaptive player happened to load.
+- **Stream support.** Detects HLS and DASH playlists (`.m3u8`, `.mpd`). HLS streams can be
+  saved directly — segments are fetched and joined into one file with no re-encoding — and a
+  copy-paste FFmpeg command is offered for everything else.
+- **Right-click downloads.** A context-menu entry lists the media found on the page so you can
+  save it without opening the popup.
 - **Audio recorder.** A docked **side panel** captures **tab audio, microphone, or both
   mixed** — ideal for streams that can't be saved directly (in-memory MediaSource / blob).
   Live **waveform**, **pause/resume**, preview before saving, and **WebM** (Opus) or **WAV**
@@ -80,9 +103,11 @@ pause/resume, and WebM or WAV output.
 | --- | :---: | :---: |
 | Direct files (`mp3`, `mp4`, `webm`, ...) | Yes | Yes, one click |
 | HTML5 `<audio>` / `<video>` with a URL | Yes | Yes |
-| HLS / DASH streams (`m3u8`, `mpd`) | Yes | Via the generated FFmpeg command |
-| MSE blob streams (for example YouTube, ElevenLabs) | Element only | Use **Record tab audio** |
-| DRM-protected media (Spotify, Netflix) | No | No, encrypted and not bypassed |
+| HLS streams (`m3u8`) | Yes | Yes — segments joined into one file |
+| DASH streams (`mpd`) | Yes | Via the generated FFmpeg command |
+| In-page MediaSource / blob streams | Yes | Use the built-in **recorder** |
+| DRM-protected media | No | No — encrypted, and not bypassed |
+| YouTube | No | Not supported, per Chrome Web Store policy |
 
 ## Installation
 
@@ -109,6 +134,78 @@ No build step required:
    ffmpeg -i "STREAM_URL" -c copy "output.mp4"
    ```
 4. Use the re-scan button if media loads late.
+
+## Frequently asked questions
+
+### How do I download a video from a website that has no download button?
+
+Open the page, start the video, then click the Media Grabber icon. The extension watches what
+the page loads, so any playable audio or video appears in the list with a **Download** button.
+If the media loads late, press re-scan.
+
+### Why does my downloaded video have no sound?
+
+Because many sites use adaptive streaming, which delivers picture and sound as **two separate
+files**. Downloading only the video track gives you a silent file. Download both entries, then
+use the **Merge video + audio** button, which copies this command to your clipboard:
+
+```bash
+ffmpeg -i "video.mp4" -i "audio.m4a" -c copy "output.mp4"
+```
+
+`-c copy` merges without re-encoding, so it is instant and lossless.
+
+### Why is my downloaded video low quality?
+
+Adaptive streams start at a low bitrate and increase as the connection allows, so a naive
+download captures whatever rendition the player fetched first. Media Grabber reads the stream
+manifest and lists every available quality, ranked highest first — pick the top entry.
+
+### Several files are listed. Which one should I download?
+
+The list is sorted best-first, and each row shows its format (MP4, WEBM, M4A, HLS, DASH) and
+file size. The top entry is normally the one you want; a much smaller entry alongside it is
+usually the separate audio track.
+
+### What are HLS and DASH, and how do I save them?
+
+They are adaptive streaming formats that split a video into many small segments described by a
+playlist (`.m3u8` for HLS, `.mpd` for DASH). Media Grabber can save HLS directly: press
+**Save** and it downloads every segment and joins them into a single file with no re-encoding.
+DASH streams come with a ready-to-run FFmpeg command instead.
+
+### Can I record audio that is playing in a browser tab?
+
+Yes. Open the recorder side panel and choose **tab audio**, **microphone**, or **both mixed**.
+You get a live waveform, pause and resume, and a preview before saving as WebM (Opus) or WAV
+(lossless). The audio keeps playing normally while it is captured, so recording is the reliable
+option for media that is streamed in memory and cannot be saved as a file.
+
+### Does Media Grabber work on YouTube?
+
+No. Chrome Web Store policy does not permit extensions that download YouTube content, so
+YouTube is deliberately excluded and the extension does not operate on it.
+
+### Can it download Netflix, Spotify, or other DRM-protected media?
+
+No. That content is encrypted with DRM, which Media Grabber does not attempt to bypass. This is
+both a technical and a deliberate design limit.
+
+### Does the extension collect any of my data?
+
+No. There are no accounts, no analytics, and no external servers. Detection, downloading and
+recording all happen locally in your browser, and the source code is public in this repository.
+
+### Is Media Grabber free?
+
+Yes — free and open source under the MIT licence, with no paid tier, no ads and no upsells.
+It is built by [Matily](https://matily.org), a non-profit software studio.
+
+### Do I need FFmpeg installed?
+
+Not for most tasks. Direct files and HLS streams are saved by the extension itself. FFmpeg is
+only needed to merge separate video and audio tracks, or to save a DASH stream — and the exact
+command is generated and copied for you.
 
 ## How it works
 
@@ -160,8 +257,10 @@ pull request. If you like the direction of the project, a star is a great way to
 
 ## Topics
 
-chrome-extension · video-downloader · audio-downloader · media-downloader · hls-downloader ·
-m3u8 · dash · ffmpeg · stream-downloader · manifest-v3 · javascript · open-source
+chrome-extension · video-downloader · audio-downloader · media-downloader · video-download-helper ·
+audio-recorder · tab-audio-recorder · screen-audio-recorder · recorder-extension ·
+hls-downloader · m3u8-downloader · dash · mpd · stream-downloader · ffmpeg ·
+manifest-v3 · browser-extension · javascript · privacy-first · open-source
 
 ## License
 
