@@ -250,6 +250,10 @@ public-domain or Creative Commons content, or media you are licensed to keep. Re
 of service of the sites you visit and all applicable copyright law. The extension deliberately
 does not attempt to bypass DRM.
 
+## Changelog
+
+Release notes for every version live in [CHANGELOG.md](CHANGELOG.md).
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue or
