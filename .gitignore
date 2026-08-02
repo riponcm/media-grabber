@@ -26,3 +26,7 @@ tools/generate_icons.py
 FUTURE.md
 DEMO_SCRIPT.md
 STORE_SUBMISSION.md
+
+# Reference folder (private)
+source ref/
+

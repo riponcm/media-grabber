@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Media Grabber — Saving stream</title>
+  <link rel="stylesheet" href="stream-download.css" />
+</head>
+<body>
+  <header>
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#g)" />
+      <path d="M24 13 v12" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+      <path d="M16 22 l8 9 l8 -9 Z" fill="#fff" />
+      <rect x="14" y="34" width="20" height="3.6" rx="1.8" fill="#fff" />
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4f46e5" /><stop offset="1" stop-color="#7c3aed" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <span class="title">Saving stream</span>
+  </header>
+
+  <main>
+    <p id="status" class="status">Reading playlist…</p>
+
+    <div class="bar"><div id="fill" class="fill"></div></div>
+    <p id="detail" class="detail">&nbsp;</p>
+
+    <div class="actions">
+      <button id="cancel" class="btn ghost">Cancel</button>
+    </div>
+
+    <p class="note">
+      Keep this tab open while the stream downloads. Segments are fetched in order and
+      joined into a single file — no re-encoding, so quality is unchanged.
+    </p>
+  </main>
+
+  <script src="stream-download.js"></script>
+</body>
+</html>

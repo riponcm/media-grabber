@@ -40,13 +40,18 @@
 
   <div id="empty" class="empty">
     No media detected yet.<br />
-    Start playing the audio or video, then press re-scan.
+    Start playing the audio or video, then press re-scan.<br />
+    <small style="opacity:.75">Streaming video (Reels, etc.) shows up here once it starts playing.</small>
   </div>
 
   <ul id="list"></ul>
 
   <footer>
     <span id="count">0 items</span>
+    <button id="mux" class="muxbtn" hidden
+            title="Copy an FFmpeg command that merges the downloaded video and audio tracks">
+      Merge video + audio
+    </button>
     <a id="github" class="github" href="https://github.com/riponcm/media-grabber"
        target="_blank" rel="noopener noreferrer" title="Star Media Grabber on GitHub">
       <svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">

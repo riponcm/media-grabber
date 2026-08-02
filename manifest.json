@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Media Grabber - Video & Audio Downloader",
-  "version": "1.0.2",
+  "version": "1.2.0",
   "author": "Matily",
   "description": "Video and audio downloader for the web. Detect and save media from any page, with HLS/DASH (m3u8) support via FFmpeg.",
   "icons": {
@@ -10,7 +10,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["webRequest", "downloads", "tabs", "scripting", "tabCapture", "sidePanel"],
+  "permissions": ["webRequest", "downloads", "tabs", "scripting", "tabCapture", "sidePanel", "contextMenus"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "src/background.js"
@@ -27,6 +27,19 @@
     "default_path": "src/recorder.html"
   },
   "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/inject-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.facebook.com/*", "*://*.instagram.com/*"],
+      "js": ["src/extractors/facebook.js"],
+      "run_at": "document_end",
+      "all_frames": true
+    },
     {
       "matches": ["<all_urls>"],
       "js": ["src/content.js"],

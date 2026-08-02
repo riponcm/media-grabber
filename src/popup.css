@@ -110,6 +110,34 @@ li {
 .badge.file { background: var(--file); }
 .badge.stream { background: var(--stream); }
 .badge.blob { background: var(--blob); }
+.badge.mse_stream { background: #a855f7; }
+.badge.social { background: #3b82f6; }
+
+.muxbtn {
+  background: #303038;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.muxbtn:hover { background: #3a3a43; }
+
+.fmt {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: #2c2c33;
+  border: 1px solid var(--border);
+}
+.badge.mse_stream { background: #ec4899; color: #ffffff; }
+.badge.social { background: #3b82f6; color: #ffffff; }
 
 .name-cell {
   flex: 1;
