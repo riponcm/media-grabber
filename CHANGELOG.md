@@ -4,6 +4,41 @@ All notable changes to **Media Grabber** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] — 2026-12-04
+
+The one-click release: one entry per video, video and sound saved together as one
+file, and audio as MP3.
+
+### Added
+- **One card per video.** The popup shows the video that is playing with a preview,
+  its title, length, quality and size, and one **Download video** button. Other
+  qualities and other videos on the page are folded away.
+- **Video and sound in one file.** When a site sends picture and sound separately,
+  both are downloaded and joined into one MP4 (or WebM) in the browser, without
+  re-encoding. Two files and an FFmpeg command remain only as a fallback.
+- **Audio as MP3.** **Audio only** and the right-click entry save a 192 kbps MP3;
+  the original file is still available.
+- **Capture progress.** For players that stream from memory, the card shows how
+  much of the video is captured, and **Capture whole video** plays it muted at high
+  speed and saves it when complete. Captured video and sound are saved as one file.
+- **Better titles.** Names come from the post around the player or from the
+  browser's media controls (track and artist) instead of the tab title.
+- **Scrambled files are reported.** Files a site scrambles for its own player are
+  marked as not savable instead of being saved as files nothing can play.
+
+### Changed
+- The right-click menu has two fixed entries: *Download this video* and
+  *Download audio only*.
+- Detection resets when you move to another page within the same site.
+- Licensed under the GNU GPL v3.0 or later, with an attribution term (see NOTICE).
+  Earlier versions remain under MIT.
+
+### Fixed
+- Feeds no longer fill the list with dozens of low-resolution copies, previews,
+  separate audio tracks and interface sounds.
+- Pages left open after the extension updates no longer report
+  "Extension context invalidated" errors.
+
 ## [1.2.0] — 2026-08-01
 
 The streaming release: adaptive streams are now detected, listed by quality, and

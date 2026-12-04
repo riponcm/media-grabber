@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Media Grabber - Video & Audio Downloader",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "Matily",
   "description": "Free, open-source video and audio downloader. Saves videos as one MP4, HLS (m3u8) streams as MP4, and audio as MP3.",
   "icons": {
