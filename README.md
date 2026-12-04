@@ -42,6 +42,7 @@ _An open-source project by **[Matily](https://matily.org)**, a non-profit that b
 
 ## Contents
 
+- [Demo video](#demo-video)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Install](#install)
@@ -50,6 +51,15 @@ _An open-source project by **[Matily](https://matily.org)**, a non-profit that b
 - [Frequently asked questions](#frequently-asked-questions)
 - [How it works](#how-it-works)
 - [License](#license)
+
+## Demo video
+
+A 52-second tour of everything Media Grabber does:
+
+https://github.com/user-attachments/assets/7cd72338-f115-4c72-8eeb-26841d8cf0b2
+
+If the player does not load, the same video is in this repository:
+[assets/promo.mp4](assets/promo.mp4) (1.9 MB).
 
 ## Features
 
@@ -108,6 +118,20 @@ _An open-source project by **[Matily](https://matily.org)**, a non-profit that b
 **[Install Media Grabber](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)**: one click, with automatic updates.
 It also works in other Chromium browsers that accept Chrome Web Store extensions, such as
 Microsoft Edge and Brave.
+
+### Version 1.3.0 before it reaches the Chrome Web Store
+
+Version 1.3.0 is waiting for Chrome Web Store review. You can install it now from GitHub:
+
+1. Download **[media-grabber-v1.3.0.zip](https://github.com/riponcm/media-grabber/releases/download/v1.3.0/media-grabber-v1.3.0.zip)** from the [1.3.0 release](https://github.com/riponcm/media-grabber/releases/tag/v1.3.0).
+2. Unzip it to a folder you will keep (Chrome loads the extension from that folder).
+3. Open `chrome://extensions` and turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder.
+5. If you also have the store version installed, turn it off on the same page so only one
+   copy runs.
+
+A version loaded this way does not update by itself. When 1.3.0 is live on the Chrome Web
+Store, remove it and use the store version to get automatic updates.
 
 ### From source
 
