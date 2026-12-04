@@ -18,6 +18,16 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(8597, "127.0.0.1", r));
 const chrome = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const shoot = (url, file, w, h) => new Promise((resolve) => {
+  spawn(chrome, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", `--window-size=${w},${h}`,
+    "--virtual-time-budget=5000", `--screenshot=${file}`, url], { stdio: "ignore" }).on("exit", resolve);
+});
+// Promo tiles: marquee 1400x560, small 440x280.
+for (const [size, w, h] of [["marquee", 1400, 560], ["small", 440, 280]]) {
+  const file = path.join(out, `promo-${size}.png`);
+  await shoot(`http://127.0.0.1:8597/tests/store-shots/promo.html?size=${size}`, file, w, h);
+  console.log(size, fs.existsSync(file) ? fs.statSync(file).size : "missing");
+}
 for (const n of [1, 2, 3, 4, 5]) {
   const file = path.join(out, `store-${n}.png`);
   const r = await new Promise((resolve) => {

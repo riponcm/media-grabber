@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- Store promo tiles (not shipped): ?size=marquee (1400x560) or ?size=small (440x280).
+     Rendered by tests/store-shots/render.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif; color: #f4f4f8;
+    background: radial-gradient(120% 140% at 100% 100%, #4a3290 0%, #2a2150 42%, #15141c 100%);
+  }
+  .mark { display: flex; align-items: center; }
+  .mark svg { flex: none; }
+  .tag { color: #c9c5dc; }
+  .chips { display: flex; flex-wrap: wrap; }
+  .chips span { border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; color: #dedbea; background: rgba(255,255,255,0.05); }
+  .foot { color: #9c98b3; }
+  /* marquee */
+  .marquee { width: 1400px; height: 560px; }
+  .marquee .copy { position: absolute; left: 96px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .marquee .mark { gap: 18px; font-size: 56px; font-weight: 700; letter-spacing: -0.5px; }
+  .marquee .mark svg { width: 72px; height: 72px; }
+  .marquee .tag { font-size: 30px; line-height: 1.4; margin: 26px 0 28px; }
+  .marquee .chips { gap: 12px; }
+  .marquee .chips span { font-size: 19px; padding: 8px 18px; }
+  .marquee .foot { font-size: 18px; margin-top: 30px; }
+  .marquee .frame { position: absolute; right: 96px; top: 50%; border-radius: 14px; overflow: hidden; transform-origin: right center;
+                    box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06); }
+  /* small */
+  .small { width: 440px; height: 280px; }
+  .small .copy { position: absolute; inset: 0; padding: 0 34px; display: flex; flex-direction: column; justify-content: center; }
+  .small .mark { gap: 12px; font-size: 32px; font-weight: 700; }
+  .small .mark svg { width: 44px; height: 44px; }
+  .small .tag { font-size: 18px; line-height: 1.4; margin: 14px 0 16px; }
+  .small .chips { gap: 7px; }
+  .small .chips span { font-size: 13px; padding: 4px 11px; }
+  .small .frame, .small .foot { display: none; }
+  iframe { border: 0; display: block; width: 380px; background: #1c1c21; }
+</style>
+</head>
+<body>
+<div class="copy">
+  <div class="mark">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="11" fill="url(#g)" /><path d="M24 13 v12" stroke="#fff" stroke-width="4" stroke-linecap="round" /><path d="M16 22 l8 9 l8 -9 Z" fill="#fff" /><rect x="14" y="34" width="20" height="3.6" rx="1.8" fill="#fff" /><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f46e5" /><stop offset="1" stop-color="#7c3aed" /></linearGradient></defs></svg>
+    Media Grabber
+  </div>
+  <div class="tag">Save any video as one MP4 in one click.</div>
+  <div class="chips"><span>Video + sound in one file</span><span>m3u8 to MP4</span><span>Audio as MP3</span></div>
+  <div class="foot">Free and open source &middot; No tracking &middot; By Matily</div>
+</div>
+<div class="frame" id="frame"><iframe id="f" src="../popup-preview.html?state=store-video"></iframe></div>
+<script>
+const size = new URLSearchParams(location.search).get("size") || "marquee";
+document.body.className = size;
+const f = document.getElementById("f");
+f.onload = () => setTimeout(() => {
+  const h = f.contentDocument.documentElement.scrollHeight;
+  f.style.height = h + "px";
+  const scale = Math.min(1.25, 470 / h);
+  document.getElementById("frame").style.transform = `translateY(-50%) scale(${scale})`;
+}, 600);
+</script>
+</body>
+</html>
