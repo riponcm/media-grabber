@@ -10,8 +10,11 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["webRequest", "downloads", "tabs", "scripting", "tabCapture", "sidePanel", "contextMenus"],
+  "permissions": ["webRequest", "webNavigation", "downloads", "tabs", "scripting", "tabCapture", "sidePanel", "contextMenus", "storage"],
   "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "background": {
     "service_worker": "src/background.js"
   },
@@ -45,6 +48,12 @@
       "js": ["src/content.js"],
       "run_at": "document_idle",
       "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/lib/mux-tracks.js", "src/lib/mediabunny.min.mjs"],
+      "matches": ["<all_urls>"]
     }
   ]
 }

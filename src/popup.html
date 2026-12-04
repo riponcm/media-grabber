@@ -39,19 +39,26 @@
   </div>
 
   <div id="empty" class="empty">
-    No media detected yet.<br />
-    Start playing the audio or video, then press re-scan.<br />
-    <small style="opacity:.75">Streaming video (Reels, etc.) shows up here once it starts playing.</small>
+    <div id="emptyMsg">No video found yet.<br />Start playing a video, then press re-scan.</div>
   </div>
 
-  <ul id="list"></ul>
+  <main id="app" hidden>
+    <div id="label" class="section-label"></div>
+    <div id="primary"></div>
+    <div id="othersWrap" class="others" hidden>
+      <button id="othersToggle" class="others-toggle" aria-expanded="false">
+        <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+        <span id="othersText"></span>
+      </button>
+      <ul id="othersList" hidden></ul>
+    </div>
+  </main>
 
   <footer>
-    <span id="count">0 items</span>
-    <button id="mux" class="muxbtn" hidden
-            title="Copy an FFmpeg command that merges the downloaded video and audio tracks">
-      Merge video + audio
-    </button>
+    <span class="foot-left">
+      <span id="count">0 videos</span>
+      <button id="advToggle" class="linkbtn" aria-pressed="false" title="Show source details and copy options">Advanced</button>
+    </span>
     <a id="github" class="github" href="https://github.com/riponcm/media-grabber"
        target="_blank" rel="noopener noreferrer" title="Star Media Grabber on GitHub">
       <svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">

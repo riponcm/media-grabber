@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Popup preview</title>
+<link rel="stylesheet" href="../src/popup.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="11" fill="#5b4de0"/><path d="M24 13 v12" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M16 22 l8 9 l8 -9 Z" fill="#fff"/></svg>
+      <span class="name">Media Grabber</span>
+    </div>
+    <div class="actions">
+      <button id="refresh" title="Re-scan page" aria-label="Re-scan page"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+      <button id="clear" title="Clear list" aria-label="Clear list"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7zm3-4h6l1 2h4v2H4V5h4l1-2z"/></svg></button>
+    </div>
+  </header>
+  <div class="recordbar"><button id="record" class="record"><span class="dot"></span><span>Record audio</span></button></div>
+  <div id="empty" class="empty"><div id="emptyMsg">No video found yet.<br />Start playing a video, then press re-scan.</div></div>
+  <main id="app" hidden>
+    <div id="label" class="section-label"></div>
+    <div id="primary"></div>
+    <div id="othersWrap" class="others" hidden>
+      <button id="othersToggle" class="others-toggle" aria-expanded="false">
+        <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+        <span id="othersText"></span>
+      </button>
+      <ul id="othersList" hidden></ul>
+    </div>
+  </main>
+  <footer>
+    <span class="foot-left"><span id="count">0 videos</span><button id="advToggle" class="linkbtn" aria-pressed="false">Advanced</button></span>
+    <a id="github" class="github" href="#"><span>Star on GitHub</span></a>
+  </footer>
+
+<script>
+// Preview-only stub of the chrome API. Query: ?state=empty|full  &expand=1  &adv=1
+const params = new URLSearchParams(location.search);
+const state = params.get("state") || "full";
+if (params.get("adv") === "1") localStorage.setItem("mg-advanced", "1"); else localStorage.removeItem("mg-advanced");
+
+const thumb = (c1, c2) => "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="192" height="108" fill="url(#g)"/></svg>`);
+const src = (o) => Object.assign({ kind: "file", type: "video/mp4", height: null, quality: null, size: null, hasAudio: true, audioUrl: null, streamId: null }, o);
+const mk = (id, title, extra) => Object.assign({ id, title, site: "example", thumbnail: null, duration: null, active: false, partial: false, lastActive: 0, audio: null }, extra);
+
+const q1080 = src({ url: "https://cdn.example.com/v/demo-1080.mp4", height: 1080, quality: "1080p", size: 12582912 });
+const q720 = src({ url: "https://cdn.example.com/v/demo-720.mp4", height: 720, quality: "720p", size: 8388608 });
+const q360 = src({ url: "https://cdn.example.com/v/demo-360.webm", type: "video/webm", height: 360, quality: "360p", size: 3145728, hasAudio: false });
+const hlsSrc = (n, h) => src({ kind: "hls", url: `https://cdn.example.com/h/${n}.m3u8`, type: "application/vnd.apple.mpegurl", height: h, quality: h + "p" });
+
+const videos = [
+  mk("a", "Product demo walkthrough", { active: true, thumbnail: thumb("#4f46e5", "#ec4899"), duration: 17, best: q1080, sources: [q1080, q720, q360],
+      audio: src({ url: "https://cdn.example.com/v/demo-audio.m4a", type: "audio/mp4" }) }),
+  mk("b", "Quarterly planning meeting recording with a very long descriptive title that must be cut off", { thumbnail: thumb("#0ea5e9", "#22c55e"), best: hlsSrc("b", 720), sources: [hlsSrc("b", 720)] }),
+  mk("c", "Short clip one", { thumbnail: "https://cdn.example.com/missing.jpg", best: q720, sources: [q720] }),
+  mk("d", "Tutorial part two", { thumbnail: thumb("#f59e0b", "#ef4444"), best: q360, sources: [q360] }),
+  mk("e", "Release notes overview", { best: q720, sources: [q720] }),
+  mk("f", "Team intro", { thumbnail: thumb("#14b8a6", "#6366f1"), best: q1080, sources: [q1080] }),
+  mk("g", "Behind the scenes", { thumbnail: thumb("#a855f7", "#3b82f6"), best: q720, sources: [q720] }),
+  mk("p", "Live stream capture", { partial: true, best: src({ kind: "capture", type: "video/mp4", streamId: "s1", size: 2097152 }), sources: [] }),
+  mk("n", "Untitled upload", { best: src({ url: "https://cdn.example.com/x/raw" }), sources: [] }),
+];
+const cap = (captured, total) => mk("p", "Lecture recording", { active: true, partial: true, duration: total || null,
+  best: src({ kind: "capture", type: "video/mp4", streamId: "s1", height: 1080, quality: "1080p", size: 22020096, hasAudio: true, captured, total }), sources: [] });
+if (state === "cap-part") videos.splice(0, videos.length, cap(62, 635), videos[1]);
+if (state === "cap-full") videos.splice(0, videos.length, cap(634.6, 635));
+if (state === "cap-fast") { const c = cap(250, 635); c.best.capturing = true; videos.splice(0, videos.length, c); }
+if (state === "song") { const m = src({ url: "https://cdn.example.com/s/song.m4a", type: "audio/mp4", size: 3372877 }); videos.splice(0, videos.length, mk("s", "Something in the pause", { active: true, duration: 204, best: m, sources: [m], audio: m })); }
+// ?state=sniff&srv=<origin>: files served by a local test server; the scrambled one must show "Can't be saved".
+if (state === "sniff") {
+  const srv = params.get("srv");
+  const f = (name) => src({ url: srv + "/" + name, type: "audio/mp4", size: 3200000 });
+  const song = (id, t, name) => mk(id, t, { duration: 204, best: f(name), sources: [f(name)], audio: f(name) });
+  videos.splice(0, videos.length, Object.assign(song("s1", "Playing song", "song.m4a"), { active: true }), song("s2", "Earlier song (real file)", "song.m4a"), song("s3", "Earlier song (scrambled)", "scrambled.m4a"));
+}
+if (state === "cap-live") videos.splice(0, videos.length, cap(95, null));
+const data = state === "empty" ? { videos: [] } : state === "partial" ? { videos: [videos[7], videos[8]] } : { videos };
+
+window.chrome = {
+  tabs: { query: (_q, cb) => cb([{ id: 1 }]), reload: (_i, _o, cb) => cb && cb(), create: (o) => console.log("tabs.create", o.url), sendMessage: (...a) => { const cb = a[a.length - 1]; if (typeof cb === "function") cb(); } },
+  runtime: { sendMessage: (_m, cb) => cb && cb(data), onMessage: { addListener() {} }, getURL: (p) => "chrome-extension://preview/" + p, lastError: undefined },
+  downloads: { download: (o, cb) => { console.log("download", o); cb && cb(); } },
+  sidePanel: { open() {} },
+};
+</script>
+<script src="../src/popup.js"></script>
+<script>
+if (params.get("expand") === "1") {
+  setTimeout(() => {
+    const c = document.querySelector(".chevbtn"); if (c) c.click();
+    const o = document.getElementById("othersToggle"); if (!o.closest("[hidden]")) o.click();
+  }, 50);
+}
+</script>
+</body>
+</html>

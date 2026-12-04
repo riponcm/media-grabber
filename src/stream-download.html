@@ -27,17 +27,20 @@
 
     <div class="bar"><div id="fill" class="fill"></div></div>
     <p id="detail" class="detail">&nbsp;</p>
+    <p id="warning" class="warning" hidden></p>
 
     <div class="actions">
       <button id="cancel" class="btn ghost">Cancel</button>
     </div>
 
     <p class="note">
-      Keep this tab open while the stream downloads. Segments are fetched in order and
-      joined into a single file — no re-encoding, so quality is unchanged.
+      Keep this tab open while the stream downloads. When video and audio arrive
+      separately, they are merged into one MP4 right here in your browser. Video is
+      never re-encoded, so quality is unchanged. Audio saved as MP3 is converted here
+      too, at 192 kbps.
     </p>
   </main>
 
-  <script src="stream-download.js"></script>
+  <script type="module" src="stream-download.js"></script>
 </body>
 </html>

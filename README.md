@@ -107,7 +107,6 @@ file, with no re-encoding and no quality loss.
 | DASH streams (`mpd`) | Yes | Via the generated FFmpeg command |
 | In-page MediaSource / blob streams | Yes | Use the built-in **recorder** |
 | DRM-protected media | No | No — encrypted, and not bypassed |
-| YouTube | No | Not supported, per Chrome Web Store policy |
 
 ## Installation
 
@@ -180,11 +179,6 @@ Yes. Open the recorder side panel and choose **tab audio**, **microphone**, or *
 You get a live waveform, pause and resume, and a preview before saving as WebM (Opus) or WAV
 (lossless). The audio keeps playing normally while it is captured, so recording is the reliable
 option for media that is streamed in memory and cannot be saved as a file.
-
-### Does Media Grabber work on YouTube?
-
-No. Chrome Web Store policy does not permit extensions that download YouTube content, so
-YouTube is deliberately excluded and the extension does not operate on it.
 
 ### Can it download Netflix, Spotify, or other DRM-protected media?
 

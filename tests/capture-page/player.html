@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Capture test player</title>
+</head>
+<body>
+<!-- Test page for tests/capture-run.mjs (not shipped). Served with a strict CSP. -->
+<video id="v" width="640" height="360" muted></video>
+<!-- A second frame with no stream: it gets the export request too and must stay silent. -->
+<iframe src="blank.html" width="200" height="120" title="empty frame"></iframe>
+<script src="player.js"></script>
+</body>
+</html>

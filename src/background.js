@@ -2,140 +2,183 @@
  * Media Grabber - background service worker (Manifest V3)
  *
  * Responsibilities:
- *   - Observe network responses and collect media URLs (audio, video, streams).
- *   - Receive DOM-detected media reported by the content script.
- *   - Maintain a per-tab list of unique media items.
- *   - Answer popup queries and keep the toolbar badge in sync.
+ *   - Observe network responses, page-data announcements, MSE captures and
+ *     <video> element reports, and fold them into one entry per video
+ *     (grouping logic lives in src/lib/engine-*.js).
+ *   - Persist per-tab state in storage.session: MV3 workers die when idle.
+ *   - Answer popup queries, keep the toolbar badge and context menu in sync.
  */
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
+importScripts("lib/engine-url.js", "lib/engine-grouping.js");
 
-/** Directly downloadable media file extensions. */
-const FILE_EXTENSIONS = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba|mp4|m4v|webm|mov|mkv|avi|flv|3gp)(\?|#|$)/i;
-
-/** Streaming playlist extensions (require FFmpeg to reassemble). */
-const STREAM_EXTENSIONS = /\.(m3u8|mpd)(\?|#|$)/i;
-
-/**
- * Ignore "file" responses smaller than this.
- * Filters out streaming segments and tiny preview clips.
- * The false-positive problem was caused by inject-hook.js URL-fishing,
- * not by webRequest being too loose, so 100 KB is sufficient here.
- */
-const MIN_FILE_BYTES = 100 * 1024;
+const E = self.MGEngine;
 
 const BADGE_COLOR = "#4f46e5";
+const SAVE_DELAY_MS = 1500;
+const VIEW_DELAY_MS = 300;
+// Give the page hook a moment to hand over manifest text before fetching it ourselves.
+const FETCH_DELAY_MS = 1200;
+const MAX_MANIFEST_CHARS = 4 * 1024 * 1024;
+const STORE_PREFIX = "tab:";
+const MENU_VIDEO = "mg-video";
+const MENU_AUDIO = "mg-audio";
+const SAVER_PAGE = "src/stream-download.html";
 
 // ---------------------------------------------------------------------------
-// State: tabId -> Map<url, MediaItem>
+// State: tabId -> engine tab state (plain JSON object)
 // ---------------------------------------------------------------------------
 
-/**
- * @typedef {Object} MediaItem
- * @property {string} url
- * @property {"file"|"stream"|"blob"} kind
- * @property {string} type    Content-Type or element tag.
- * @property {?number} size   Bytes, if known.
- * @property {"network"|"dom"} source
- */
+const tabs = new Map();
+const ready = restore();
 
-const mediaByTab = new Map();
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Determine the media kind for a URL + content type, or null if not media. */
-function classify(url, contentType = "") {
-  const ct = contentType.toLowerCase();
-  if (STREAM_EXTENSIONS.test(url) || ct.includes("mpegurl") || ct.includes("dash+xml")) {
-    return "stream";
+async function restore() {
+  try {
+    const all = await chrome.storage.session.get(null);
+    for (const [k, v] of Object.entries(all)) {
+      if (k.startsWith(STORE_PREFIX) && v && v.videos) tabs.set(Number(k.slice(STORE_PREFIX.length)), v);
+    }
+  } catch {
+    /* start empty */
   }
-  if (FILE_EXTENSIONS.test(url) || ct.startsWith("audio/") || ct.startsWith("video/")) {
-    return "file";
-  }
-  return null;
 }
 
-/**
- * True when a media URL is a streaming *segment* rather than a standalone file —
- * byte-range/DASH chunk requests and adaptive-streaming endpoints. These are
- * fragments of a larger stream (never a complete, downloadable file), so listing
- * them just adds noise. The playlist/manifest (.m3u8/.mpd) is surfaced instead.
- */
-function isStreamSegment(url) {
-  return (
-    /\.(ts|m4s)(\?|#|$)/i.test(url) ||                     // raw HLS/DASH segment files
-    /\/videoplayback\b|googlevideo\.com\//i.test(url) ||   // streaming endpoints
-    /[/_-](seg|segment|chunk|frag)[-_/.]?\d/i.test(url)    // numbered segment naming
+function getTab(tabId, create) {
+  let t = tabs.get(tabId);
+  if (t || !create) return t;
+  t = E.createTab("", "", Date.now());
+  tabs.set(tabId, t);
+  // First sighting of this tab in this worker: learn its page URL and title.
+  chrome.tabs.get(tabId, (info) => {
+    if (chrome.runtime.lastError || !info || tabs.get(tabId) !== t) return;
+    if (!t.pageUrl && info.url) {
+      t.pageUrl = info.url;
+      if (E.isBlockedUrl(info.url)) {
+        tabs.set(tabId, E.createTab(info.url, info.title, Date.now()));
+        changed(tabId);
+        return;
+      }
+    }
+    if (!t.title && info.title) E.setTitle(t, info.title);
+    changed(tabId);
+  });
+  return t;
+}
+
+const dirty = new Set();
+let saveTimer = null;
+
+/** Mark a tab's state as changed: persist (debounced) and refresh badge/menu. */
+function changed(tabId) {
+  dirty.add(tabId);
+  if (!saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+  scheduleView(tabId);
+}
+
+function flush() {
+  saveTimer = null;
+  const set = {};
+  const remove = [];
+  for (const id of dirty) {
+    const t = tabs.get(id);
+    if (t) {
+      E.prune(t);
+      set[STORE_PREFIX + id] = t;
+    } else {
+      remove.push(STORE_PREFIX + id);
+    }
+  }
+  dirty.clear();
+  if (Object.keys(set).length) chrome.storage.session.set(set).catch(() => {});
+  if (remove.length) chrome.storage.session.remove(remove).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Badge + context menu
+// ---------------------------------------------------------------------------
+
+const viewTimers = new Map();
+
+function scheduleView(tabId) {
+  if (viewTimers.has(tabId)) return;
+  viewTimers.set(
+    tabId,
+    setTimeout(() => {
+      viewTimers.delete(tabId);
+      updateView(tabId);
+    }, VIEW_DELAY_MS)
   );
 }
 
-/**
- * Byte-range parameters that split one media file into many partial requests.
- * Sites like Facebook fetch a single .mp4 in chunks via `bytestart`/`byteend`;
- * dropping those requests loses the media entirely, so instead we strip the
- * range params to recover the canonical full-file URL and dedupe on it.
- */
-const RANGE_PARAMS = ["bytestart", "byteend", "range", "rn", "rbuf"];
+function updateView(tabId) {
+  const t = tabs.get(tabId);
+  const count = t ? E.listVideos(t).length : 0;
+  // Rejects for tabs that closed meanwhile.
+  chrome.action.setBadgeText({ tabId, text: count ? String(count) : "" }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR }).catch(() => {});
+  refreshMenu(tabId);
+}
 
-function normalizeMediaUrl(url) {
-  try {
-    const u = new URL(url);
-    let stripped = false;
-    for (const p of RANGE_PARAMS) {
-      if (u.searchParams.has(p)) {
-        u.searchParams.delete(p);
-        stripped = true;
-      }
+function createMenus() {
+  chrome.contextMenus.removeAll(() => {
+    for (const [id, title] of [
+      [MENU_VIDEO, "Download this video"],
+      [MENU_AUDIO, "Download audio only"],
+    ]) {
+      chrome.contextMenus.create({ id, title, contexts: ["video", "page"], visible: false }, () => {
+        void chrome.runtime.lastError;
+      });
     }
-    return { url: u.toString(), wasRanged: stripped };
-  } catch {
-    return { url, wasRanged: false };
+    ready.then(() => refreshMenu(null));
+  });
+}
+
+chrome.runtime.onInstalled.addListener(createMenus);
+chrome.runtime.onStartup.addListener(createMenus);
+
+/** Menu items are global, so they mirror the focused tab only. */
+function refreshMenu(tabId) {
+  chrome.tabs.query({ active: true, lastFocusedWindow: true }, ([tab]) => {
+    if (chrome.runtime.lastError || !tab || (tabId != null && tab.id !== tabId)) return;
+    const t = tabs.get(tab.id);
+    const video = !!(t && E.planDownload(t, "video"));
+    const audio = !!(t && E.planDownload(t, "audio"));
+    chrome.contextMenus.update(MENU_VIDEO, { visible: video }, () => void chrome.runtime.lastError);
+    chrome.contextMenus.update(MENU_AUDIO, { visible: audio }, () => void chrome.runtime.lastError);
+  });
+}
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (!tab || tab.id == null || tab.id < 0 || E.isBlockedUrl(tab.url)) return;
+  ready.then(() => {
+    const t = tabs.get(tab.id);
+    if (!t) return;
+    const mode = info.menuItemId === MENU_AUDIO ? "audio" : "video";
+    runPlan(tab.id, E.planDownload(t, mode, { srcUrl: info.srcUrl }));
+  });
+});
+
+/** Carry out a plan from E.planDownload. */
+function runPlan(tabId, plan) {
+  if (!plan) return;
+  if (plan.action === "download") {
+    // A filename Chrome rejects should not cost the download itself.
+    chrome.downloads
+      .download({ url: plan.url, filename: plan.filename })
+      .catch(() => chrome.downloads.download({ url: plan.url }).catch(() => {}));
+  } else if (plan.action === "saver") {
+    const query = new URLSearchParams(plan.params).toString();
+    chrome.tabs.create({ url: chrome.runtime.getURL(SAVER_PAGE) + "?" + query });
+  } else if (plan.action === "capture") {
+    // Captured bytes live in the page; the owning frame exports them.
+    chrome.tabs.sendMessage(tabId, { type: "export-mse-stream", streamId: plan.streamId, name: plan.name, mode: plan.mode || "video" }, () => {
+      void chrome.runtime.lastError;
+    });
   }
 }
 
-/**
- * True when a URL looks like an image or social-media thumbnail rather than a
- * real video file. Social CDNs (fbcdn.net, cdninstagram.com, etc.) serve both
- * images and video from the same domains, so we must filter by path/extension.
- */
-function isSocialMediaImage(url) {
-  // Obvious image extensions
-  if (/\.(jpe?g|png|gif|webp|svg|ico|bmp|avif|heic)(\?|#|$)/i.test(url)) return true;
-  // Facebook: image-size path patterns like /p320x320/ or /s720x720/
-  if (/fbcdn\.net\//.test(url) && /\/[ps]\d{2,4}x\d{2,4}\//i.test(url)) return true;
-  return false;
-}
-
-/** Add a media item to a tab's collection (deduplicated by URL). */
-function addMedia(tabId, item) {
-  if (tabId == null || tabId < 0) return;
-
-  let collection = mediaByTab.get(tabId);
-  if (!collection) {
-    collection = new Map();
-    mediaByTab.set(tabId, collection);
-  }
-  const existing = collection.get(item.url);
-  if (!existing) {
-    collection.set(item.url, item);
-    updateBadge(tabId);
-  } else if (item.size && !existing.size) {
-    // A later chunk revealed the real total size — fill it in.
-    existing.size = item.size;
-  }
-}
-
-/** Reflect the current media count on the toolbar badge. */
-function updateBadge(tabId) {
-  const count = mediaByTab.get(tabId)?.size ?? 0;
-  chrome.action.setBadgeText({ tabId, text: count ? String(count) : "" });
-  chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR });
-  scheduleMenuRebuild(tabId);
-}
+// ---------------------------------------------------------------------------
+// Network observation
+// ---------------------------------------------------------------------------
 
 /** Read a header value by (case-insensitive) name. */
 function header(headers, name) {
@@ -143,372 +186,184 @@ function header(headers, name) {
   return headers?.find((h) => h.name.toLowerCase() === lower)?.value ?? null;
 }
 
-// ---------------------------------------------------------------------------
-// Network observation
-// ---------------------------------------------------------------------------
-
 chrome.webRequest.onHeadersReceived.addListener(
   (details) => {
+    if (details.tabId < 0) return;
+    if (E.isBlockedUrl(details.url) || E.isBlockedUrl(details.initiator)) return;
     const contentType = header(details.responseHeaders, "content-type") ?? "";
-    const contentLength = parseInt(header(details.responseHeaders, "content-length"), 10) || null;
-
-    const kind = classify(details.url, contentType);
-    if (!kind) return;
-
-    // Skip streaming segments — raw HLS/DASH segment files, or an ISO/DASH
-    // media-segment content type (e.g. "video/iso.segment"). Not standalone files.
-    if (kind === "file" && (isStreamSegment(details.url) || /segment/i.test(contentType))) return;
-
-    // Skip URLs that are actually images/thumbnails served with video/* content-type
-    if (kind === "file" && isSocialMediaImage(details.url)) return;
-
-    // A byte-ranged media request is one chunk of a larger file: recover the full-file
-    // URL so the many partial requests collapse into a single downloadable entry.
-    const { url: mediaUrl, wasRanged } = kind === "file"
-      ? normalizeMediaUrl(details.url)
-      : { url: details.url, wasRanged: false };
-
-    // Skip small "file" responses — thumbnails, preview clips, ad pre-rolls.
-    // (A ranged chunk's length says nothing about the real file size, so don't judge it.)
-    if (kind === "file" && !wasRanged && contentLength != null && contentLength < MIN_FILE_BYTES) return;
-
-    // For a partial request, Content-Range ("bytes 0-1048575/12345678") carries the
-    // real total size — recover it so chunked media still reports a useful size.
-    let totalSize = wasRanged ? null : contentLength;
-    if (wasRanged) {
-      const range = header(details.responseHeaders, "content-range");
-      const total = range && /\/(\d+)\s*$/.exec(range);
-      if (total) totalSize = parseInt(total[1], 10) || null;
-    }
-
-    addMedia(details.tabId, {
-      url: mediaUrl,
-      kind,
-      type: contentType || "unknown",
-      size: totalSize,
-      source: "network",
+    if (!E.classify(details.url, contentType)) return; // cheap filter before touching state
+    const request = {
+      url: details.url,
+      contentType,
+      contentLength: parseInt(header(details.responseHeaders, "content-length"), 10),
+      contentRange: header(details.responseHeaders, "content-range"),
+      statusCode: details.statusCode,
+    };
+    ready.then(() => {
+      const t = getTab(details.tabId, true);
+      const r = E.observeRequest(t, request, Date.now());
+      if (r.changed) changed(details.tabId);
+      if (r.fetch) fetchManifest(details.tabId, r.fetch);
     });
-
-    // A manifest lists every quality the site offers — pull them out so the user
-    // isn't stuck with whatever low rendition the player happened to load.
-    if (kind === "stream") inspectManifest(mediaUrl, details.tabId);
   },
   { urls: ["<all_urls>"] },
   ["responseHeaders"]
 );
 
-// ---------------------------------------------------------------------------
-// Manifest inspection — enumerate the quality renditions a stream offers
-// ---------------------------------------------------------------------------
-// Adaptive streaming starts at a low bitrate and ramps up, so whatever the player
-// happened to fetch is often the worst rendition. The manifest lists every
-// available quality, so parse it and surface them all.
+const inflight = new Set();
 
-const inspectedManifests = new Set();
-
-function qualityLabel(height, bandwidth) {
-  if (height) return `${height}p`;
-  if (bandwidth) return `${Math.round(bandwidth / 1000)}kbps`;
-  return "variant";
-}
-
-function absoluteUrl(candidate, base) {
+/** Load a manifest the page itself loaded, so its renditions can be grouped. */
+async function fetchManifest(tabId, url) {
+  const key = tabId + " " + E.canonicalKey(url);
+  if (inflight.has(key)) return;
+  inflight.add(key);
   try {
-    return new URL(candidate.trim(), base).toString();
-  } catch {
-    return null;
-  }
-}
-
-/** HLS master playlist: #EXT-X-STREAM-INF lines followed by a variant URI. */
-function parseHlsVariants(text, baseUrl) {
-  const variants = [];
-  const re = /#EXT-X-STREAM-INF:([^\n\r]*)[\r\n]+([^\s#][^\r\n]*)/g;
-  for (const m of text.matchAll(re)) {
-    const attrs = m[1];
-    const url = absoluteUrl(m[2], baseUrl);
-    if (!url) continue;
-    const res = /RESOLUTION=(\d+)x(\d+)/i.exec(attrs);
-    const bw = /BANDWIDTH=(\d+)/i.exec(attrs);
-    variants.push({
-      url,
-      kind: "stream",
-      height: res ? parseInt(res[2], 10) : null,
-      bandwidth: bw ? parseInt(bw[1], 10) : null,
-    });
-  }
-  return variants;
-}
-
-/** DASH MPD: each <Representation> may carry width/height and a direct <BaseURL>. */
-function parseDashVariants(text, baseUrl) {
-  const variants = [];
-  const re = /<Representation\b([^>]*)>([\s\S]*?)<\/Representation>/gi;
-  for (const m of text.matchAll(re)) {
-    const attrs = m[1];
-    const body = m[2];
-    const direct = /<BaseURL>([\s\S]*?)<\/BaseURL>/i.exec(body);
-    if (!direct) continue; // segment-template reps aren't directly downloadable
-    const url = absoluteUrl(direct[1], baseUrl);
-    if (!url) continue;
-    const h = /height="(\d+)"/i.exec(attrs);
-    const bw = /bandwidth="(\d+)"/i.exec(attrs);
-    const mime = /mimeType="([^"]+)"/i.exec(attrs);
-    variants.push({
-      url,
-      kind: "file", // a BaseURL points at a complete file
-      height: h ? parseInt(h[1], 10) : null,
-      bandwidth: bw ? parseInt(bw[1], 10) : null,
-      type: mime ? mime[1] : "video/mp4",
-    });
-  }
-  return variants;
-}
-
-async function inspectManifest(manifestUrl, tabId) {
-  if (inspectedManifests.has(manifestUrl)) return;
-  inspectedManifests.add(manifestUrl);
-  try {
-    const res = await fetch(manifestUrl, { credentials: "include" });
+    await new Promise((r) => setTimeout(r, FETCH_DELAY_MS));
+    const t = tabs.get(tabId);
+    if (!t || t.parsed[E.canonicalKey(url)]) return;
+    const res = await fetch(url, { credentials: "include" });
     if (!res.ok) return;
-    const text = await res.text();
-    const variants = /^\s*#EXTM3U/.test(text)
-      ? parseHlsVariants(text, manifestUrl)
-      : /<MPD/i.test(text)
-      ? parseDashVariants(text, manifestUrl)
-      : [];
-
-    for (const v of variants) {
-      addMedia(tabId, {
-        url: v.url,
-        kind: v.kind,
-        type: v.type || (v.kind === "stream" ? "application/x-mpegurl" : "video/mp4"),
-        size: null,
-        quality: qualityLabel(v.height, v.bandwidth),
-        height: v.height || null,
-        source: "manifest",
-      });
-    }
+    const text = (await res.text()).slice(0, MAX_MANIFEST_CHARS);
+    // The tab may have navigated meanwhile; only apply to the same page state.
+    if (tabs.get(tabId) === t && E.applyManifest(t, url, text, Date.now())) changed(tabId);
   } catch {
-    /* cross-origin or auth-gated manifest — ignore */
+    /* cross-origin or auth-gated manifest: the page hook may still supply it */
+  } finally {
+    inflight.delete(key);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Messaging (content script + popup)
+// Messaging (content scripts + popup)
 // ---------------------------------------------------------------------------
+
+const PAGE_REPORTS = new Set(["dom-media", "hook-media", "mse-stream-update", "video-element"]);
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || typeof message.type !== "string") return false;
+  const fromTab = sender.tab && sender.tab.id != null ? sender.tab.id : null;
+
+  if (PAGE_REPORTS.has(message.type)) {
+    const blocked = fromTab == null || E.isBlockedUrl(sender.tab.url) || E.isBlockedUrl(sender.url);
+    if (!blocked) ready.then(() => handlePageReport(fromTab, message));
+    sendResponse({ ok: !blocked });
+    return false;
+  }
+
   switch (message.type) {
-    case "dom-media": {
-      if (!sender.tab) break;
-      for (const item of message.items) {
-        // Only surface DOM sources we can actually download (a real file/stream URL).
-        // Skip blob:/MediaSource elements — they can't be downloaded, only recorded.
-        const kind = classify(item.url);
-        if (!kind) continue;
-        addMedia(sender.tab.id, {
-          url: item.url,
-          kind,
-          type: item.tag ?? "element",
-          size: null,
-          source: "dom",
-        });
-      }
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "hook-media": {
-      if (!sender.tab) break;
-      const item = message.item;
-      if (item && item.url) {
-        addMedia(sender.tab.id, {
-          url: item.url,
-          kind: item.kind || "file",
-          type: item.type || "video/mp4",
-          label: item.label,
-          quality: item.quality,
-          height: item.height || null,
-          size: null,
-          source: item.source || "hook",
-        });
-      }
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "mse-stream-update": {
-      if (!sender.tab) break;
-      const stream = message.stream;
-      if (stream && stream.streamId) {
-        const streamUrl = `mse://${stream.streamId}`;
-        let collection = mediaByTab.get(sender.tab.id);
-        if (!collection) {
-          collection = new Map();
-          mediaByTab.set(sender.tab.id, collection);
-        }
-        collection.set(streamUrl, {
-          url: streamUrl,
-          streamId: stream.streamId,
-          kind: "mse_stream",
-          type: stream.mimeType || "video/mp4",
-          size: stream.totalBytes,
-          source: "mse-buffer",
-        });
-        updateBadge(sender.tab.id);
-      }
-      sendResponse({ ok: true });
-      break;
-    }
-
     case "get-media": {
-      const collection = mediaByTab.get(message.tabId);
-      sendResponse({ items: collection ? [...collection.values()] : [] });
-      break;
+      // The dev debug bridge asks from a content script without a tabId.
+      const tabId = message.tabId ?? fromTab;
+      ready.then(() => {
+        const t = tabs.get(tabId);
+        sendResponse({ videos: t ? E.listVideos(t) : [] });
+      });
+      return true;
     }
 
     case "clear-media": {
-      mediaByTab.delete(message.tabId);
-      updateBadge(message.tabId);
-      sendResponse({ ok: true });
-      break;
+      const tabId = message.tabId ?? fromTab;
+      ready.then(() => {
+        const t = tabs.get(tabId);
+        if (t) tabs.set(tabId, E.clearTab(t, Date.now()));
+        changed(tabId);
+        sendResponse({ ok: true });
+      });
+      return true;
     }
   }
-  return true; // keep the message channel open for async responses
+  return false;
 });
 
+function handlePageReport(tabId, msg) {
+  const t = getTab(tabId, true);
+  if (t.blocked) return;
+  const now = Date.now();
+  let didChange = false;
+  const fetches = [];
+  const take = (r) => {
+    if (r.changed) didChange = true;
+    if (r.fetch) fetches.push(r.fetch);
+  };
+
+  if (msg.type === "dom-media") {
+    // Elements present in the page; blob: sources are covered by MSE capture.
+    for (const item of msg.items || []) {
+      if (item && /^https?:/i.test(item.url) && E.classify(item.url, "")) {
+        // Unused elements are recorded but stay hidden until played or seen loading.
+        take(E.observeAnnounced(t, { url: item.url, kind: "file", confirmed: item.used !== false }, now));
+      }
+    }
+  } else if (msg.type === "hook-media") {
+    if (msg.item) take(E.observeAnnounced(t, msg.item, now));
+  } else if (msg.type === "mse-stream-update") {
+    didChange = E.observeCapture(t, msg.stream, now);
+  } else if (msg.type === "video-element") {
+    didChange = E.observeElement(t, msg.info, now);
+  }
+
+  if (didChange) changed(tabId);
+  for (const url of fetches) fetchManifest(tabId, url);
+}
+
 // ---------------------------------------------------------------------------
-// Tab lifecycle
+// Page lifecycle
 // ---------------------------------------------------------------------------
 
+// A real main-frame navigation starts a fresh list.
+chrome.webNavigation.onCommitted.addListener((d) => {
+  if (d.frameId !== 0 || d.tabId < 0 || d.documentLifecycle === "prerender") return;
+  ready.then(() => {
+    const prev = tabs.get(d.tabId);
+    const t = E.createTab(d.url, "", Date.now());
+    if (prev) t.seq = prev.seq; // keep video ids unique across pages
+    tabs.set(d.tabId, t);
+    changed(d.tabId);
+  });
+});
+
+// SPA route change: keep only what is still playing.
+chrome.webNavigation.onHistoryStateUpdated.addListener((d) => {
+  if (d.frameId !== 0 || d.tabId < 0) return;
+  ready.then(() => {
+    const t = tabs.get(d.tabId);
+    if (!t) return;
+    E.onHistoryChange(t, d.url, Date.now());
+    changed(d.tabId);
+  });
+});
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  // Reset on a new top-level navigation.
-  if (changeInfo.status === "loading" && changeInfo.url) {
-    mediaByTab.delete(tabId);
-    updateBadge(tabId);
-  }
+  if (!changeInfo.title && !changeInfo.url) return;
+  ready.then(() => {
+    const t = tabs.get(tabId);
+    if (!t) return;
+    if (changeInfo.title) E.setTitle(t, changeInfo.title);
+    // Fallback for URL changes webNavigation does not report (e.g. prerender activation).
+    if (changeInfo.url && changeInfo.url !== t.pageUrl) E.onHistoryChange(t, changeInfo.url, Date.now());
+    changed(tabId);
+  });
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  mediaByTab.delete(tabId);
-});
-
-chrome.tabs.onActivated.addListener(({ tabId }) => scheduleMenuRebuild(tabId));
-
-// ---------------------------------------------------------------------------
-// Right-click menu: download detected media straight from the page
-// ---------------------------------------------------------------------------
-
-const MENU_ROOT = "mg-root";
-const MENU_MAX_ITEMS = 12;
-const menuTargets = new Map(); // menu item id -> media item
-let menuRebuildTimer = null;
-
-/** Short container label (MP4, WEBM, HLS...) for menu captions. */
-function shortFormat(item) {
-  const t = (item.type || "").split(";")[0].trim().toLowerCase();
-  if (t.startsWith("audio/") || t.startsWith("video/")) {
-    const sub = t.split("/")[1];
-    return (sub === "mpeg" ? "mp3" : sub === "quicktime" ? "mov" : sub).toUpperCase();
-  }
-  const ext = /\.([a-z0-9]{2,5})(?:\?|#|$)/i.exec(item.url || "");
-  if (ext) {
-    const e = ext[1].toLowerCase();
-    return e === "m3u8" ? "HLS" : e === "mpd" ? "DASH" : e.toUpperCase();
-  }
-  return "MEDIA";
-}
-
-function shortSize(bytes) {
-  if (!bytes) return null;
-  const units = ["B", "KB", "MB", "GB"];
-  let v = bytes;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i += 1;
-  }
-  return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
-}
-
-/** Site-based caption, since CDN filenames are usually opaque ids. */
-function menuCaption(item) {
-  let site = "Media";
-  try {
-    const host = new URL(item.url).hostname.replace(/^www\./, "");
-    const parts = host
-      .split(".")
-      .filter((p) => !/^(com|net|org|co|xx|video|cdn|scontent)$/i.test(p));
-    const brand = parts[parts.length - 1] || parts[0];
-    if (brand) site = brand.charAt(0).toUpperCase() + brand.slice(1);
-  } catch {
-    /* keep default */
-  }
-  const track = (item.type || "").startsWith("audio/") ? "audio" : "video";
-  const size = shortSize(item.size);
-  return `${site} ${track} · ${shortFormat(item)}${size ? ` · ${size}` : ""}`;
-}
-
-function downloadName(item) {
-  try {
-    const path = new URL(item.url).pathname;
-    let name = decodeURIComponent(path.split("/").pop() || "");
-    if (name && /\.[a-z0-9]{2,5}$/i.test(name)) return name;
-  } catch {
-    /* fall through */
-  }
-  const ext = shortFormat(item).toLowerCase();
-  return `media-${Date.now()}.${ext === "hls" || ext === "dash" ? "mp4" : ext}`;
-}
-
-/** Rebuild the menu for the active tab (debounced — media arrives in bursts). */
-function scheduleMenuRebuild(tabId) {
-  clearTimeout(menuRebuildTimer);
-  menuRebuildTimer = setTimeout(() => {
-    chrome.tabs.query({ active: true, lastFocusedWindow: true }, ([tab]) => {
-      if (tab && (tabId == null || tab.id === tabId)) buildMenu(tab.id);
-    });
-  }, 400);
-}
-
-function buildMenu(tabId) {
-  chrome.contextMenus.removeAll(() => {
-    menuTargets.clear();
-
-    // Only direct files can be saved from here; streams need FFmpeg and
-    // MSE captures live in the page, so those stay in the popup.
-    const items = [...(mediaByTab.get(tabId)?.values() ?? [])]
-      .filter((i) => i.kind === "file")
-      .sort((a, b) => (b.size ?? 0) - (a.size ?? 0))
-      .slice(0, MENU_MAX_ITEMS);
-
-    if (!items.length) return;
-
-    chrome.contextMenus.create({
-      id: MENU_ROOT,
-      title: "Media Grabber",
-      contexts: ["video", "audio", "page", "link"],
-    });
-
-    items.forEach((item, index) => {
-      const id = `mg-item-${index}`;
-      menuTargets.set(id, item);
-      chrome.contextMenus.create({
-        id,
-        parentId: MENU_ROOT,
-        title: `Download ${menuCaption(item)}`,
-        contexts: ["video", "audio", "page", "link"],
-      });
-    });
+  ready.then(() => {
+    tabs.delete(tabId);
+    dirty.add(tabId);
+    if (!saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
   });
-}
-
-chrome.contextMenus.onClicked.addListener((info) => {
-  const item = menuTargets.get(info.menuItemId);
-  if (!item) return;
-  chrome.downloads.download({ url: item.url, filename: downloadName(item) });
 });
+
+chrome.tabs.onReplaced.addListener((addedTabId, removedTabId) => {
+  ready.then(() => {
+    tabs.delete(removedTabId);
+    dirty.add(removedTabId);
+    if (!saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+    scheduleView(addedTabId);
+  });
+});
+
+chrome.tabs.onActivated.addListener(({ tabId }) => ready.then(() => refreshMenu(tabId)));
+chrome.windows.onFocusChanged.addListener(() => ready.then(() => refreshMenu(null)));
 
 // Recording is handled entirely in the dedicated recorder window (src/recorder.*),
 // which owns its own audio capture, UI, and lifecycle.

@@ -47,7 +47,19 @@ main { max-width: 620px; margin: 0 auto; padding: 28px 20px; }
   transition: width 0.2s ease;
 }
 
-.detail { color: var(--muted); font-size: 12px; margin: 8px 0 0; font-family: Consolas, monospace; }
+.detail { color: var(--muted); font-size: 12px; margin: 8px 0 0; font-family: Consolas, monospace; overflow-wrap: anywhere; }
+
+.warning {
+  color: #fcd34d;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  background: #2c2a22;
+  border: 1px solid #4a4330;
+  border-radius: 8px;
+}
+.warning[hidden] { display: none; }
 
 .actions { display: flex; gap: 10px; margin-top: 22px; }
 .btn {

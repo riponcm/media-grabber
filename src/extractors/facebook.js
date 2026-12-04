@@ -12,11 +12,16 @@
 
   const FOUND_URLS = new Set();
 
-  function reportMedia(url, quality, title = "") {
+  /**
+   * Announce a progressive (audio + video) file. Page-data URLs stay hidden in
+   * the list until the page uses them; `confirmed` marks a URL a <video> element
+   * is actually playing.
+   */
+  function reportMedia(url, quality, title = "", confirmed = false) {
     if (!url || typeof url !== "string") return;
 
-    // Clean JSON escaped slashes
-    let cleanUrl = url.replace(/\\\//g, "/");
+    // Clean JSON escaped slashes and escaped ampersands
+    let cleanUrl = url.replace(/\\\//g, "/").replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
     if (!cleanUrl.startsWith("http")) return;
 
     // Filter out image URLs
@@ -41,9 +46,12 @@
           kind: "file",
           label: label,
           type: "video/mp4",
+          quality: /^(HD|SD)$/.test(quality) ? quality : undefined,
+          hasAudio: true,
+          confirmed,
           source: "facebook-extractor",
         },
-      });
+      }).catch(() => {});
     } catch (e) {
       /* extension context reloaded */
     }
@@ -144,7 +152,7 @@
     for (const video of videos) {
       const src = video.currentSrc || video.src || video.getAttribute("src");
       if (src && src.startsWith("http") && !src.startsWith("blob:")) {
-        reportMedia(src, "Direct MP4");
+        reportMedia(src, "Direct MP4", "", true);
       }
     }
   }

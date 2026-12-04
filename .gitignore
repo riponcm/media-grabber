@@ -30,3 +30,6 @@ STORE_SUBMISSION.md
 # Reference folder (private)
 source ref/
 
+
+# Screenshots made by the test harness
+tests/shots/
