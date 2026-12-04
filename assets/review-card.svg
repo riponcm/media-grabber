@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="180" viewBox="0 0 820 180" role="img" aria-label="Enjoying Media Grabber? Leave a 5-star review on the Chrome Web Store">
+  <defs>
+    <linearGradient id="icon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <path id="star" d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z"/>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .title { font-size: 26px; font-weight: 700; fill: #111827; }
+    .sub { font-size: 16px; fill: #4b5563; }
+    .btn { font-size: 16px; font-weight: 600; fill: #ffffff; }
+  </style>
+  <rect x="1" y="1" width="818" height="178" rx="16" fill="#ffffff" stroke="#e5e7eb" stroke-width="2"/>
+  <!-- Media Grabber icon (same as the extension's) -->
+  <g transform="translate(32 42) scale(2.18)">
+    <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#icon)" transform="translate(-2 -2)"/>
+    <path d="M22 11 v12" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 20 l8 9 l8 -9 Z" fill="#fff"/>
+    <rect x="12" y="32" width="20" height="3.6" rx="1.8" fill="#fff"/>
+  </g>
+  <text class="title" x="150" y="62">Enjoying Media Grabber?</text>
+  <g fill="#f5b301" transform="translate(150 78)">
+    <use href="#star" x="0"/>
+    <use href="#star" x="28"/>
+    <use href="#star" x="56"/>
+    <use href="#star" x="84"/>
+    <use href="#star" x="112"/>
+  </g>
+  <text class="sub" x="150" y="134">A 5-star review on the Chrome Web Store helps other people find it.</text>
+  <text class="sub" x="150" y="156">It takes less than a minute.</text>
+  <rect x="612" y="66" width="180" height="48" rx="10" fill="#4f46e5"/>
+  <text class="btn" x="702" y="96" text-anchor="middle">Write a review</text>
+</svg>

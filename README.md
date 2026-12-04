@@ -7,6 +7,9 @@
 <a href="https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo">
   <img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Now-4f46e5?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install from the Chrome Web Store" />
 </a>
+<a href="https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo/reviews">
+  <img src="https://img.shields.io/badge/Rate%20it-5%20stars-f5b301?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Rate Media Grabber on the Chrome Web Store" />
+</a>
 
 <br /><br />
 
@@ -28,8 +31,14 @@ your browser, with no FFmpeg, no companion app, no account and no tracking.
 
 _An open-source project by **[Matily](https://matily.org)**, a non-profit that builds free software for everyone._
 
-> If this project saves you time, please give it a star. It is the single best way to help other
-> people find it.
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo/reviews">
+    <img src="assets/review-card.svg" alt="Enjoying Media Grabber? Leave a 5-star review on the Chrome Web Store" width="820" />
+  </a>
+</p>
+
+> If this project saves you time, please leave a review on the
+> [Chrome Web Store](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo/reviews) and give the repository a star. Both help other people find it.
 
 ## Contents
 
@@ -259,7 +268,7 @@ Bundled third-party components keep their own licenses; see [THIRD-PARTY-NOTICES
 
 <div align="center">
 
-If Media Grabber is useful to you, please star the repository.
+If Media Grabber is useful to you, please [leave a review on the Chrome Web Store](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo/reviews) and star the repository.
 
 [![Star this repo](https://img.shields.io/github/stars/riponcm/media-grabber?style=for-the-badge&logo=github&color=4f46e5)](https://github.com/riponcm/media-grabber)
 
