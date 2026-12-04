@@ -33,6 +33,11 @@ No build step is required. The extension runs directly from source.
 3. Test against a few real pages before submitting.
 4. Open the pull request with a short summary of what changed and why.
 
+## License of contributions
+
+Media Grabber is licensed under the GNU GPL v3.0 or later (see LICENSE and NOTICE). By
+submitting a pull request you agree that your contribution is released under the same license.
+
 ## Scope and ethics
 
 Media Grabber is intended for media users are entitled to download. Please do not submit changes

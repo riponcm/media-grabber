@@ -13,7 +13,7 @@
 [![Chrome Web Store Version](https://img.shields.io/chrome-web-store/v/ddabljeecabankgggocbidpkhgiggjeo?label=version)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
 [![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/ddabljeecabankgggocbidpkhgiggjeo?label=users)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
 [![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/ddabljeecabankgggocbidpkhgiggjeo?label=rating)](https://chromewebstore.google.com/detail/ddabljeecabankgggocbidpkhgiggjeo)
-[![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-4f46e5.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-22c55e.svg)](CONTRIBUTING.md)
 [![Stars](https://img.shields.io/github/stars/riponcm/media-grabber?style=social)](https://github.com/riponcm/media-grabber/stargazers)
 
@@ -192,7 +192,7 @@ recording all happen locally in your browser, and the source code is public in t
 
 ### Is Media Grabber free?
 
-Yes — free and open source under the MIT licence, with no paid tier, no ads and no upsells.
+Yes — free and open source under the GNU GPL v3, with no paid tier, no ads and no upsells.
 It is built by [Matily](https://matily.org), a non-profit software studio.
 
 ### Do I need FFmpeg installed?
@@ -262,7 +262,13 @@ manifest-v3 · browser-extension · javascript · privacy-first · open-source
 
 ## License
 
-Released under the [MIT License](LICENSE). © Matily.
+Released under the [GNU General Public License v3.0 or later](LICENSE). © Matily.
+
+You may use, study, change and share Media Grabber. If you distribute it or a version
+based on it, you must release your source code under the same license and keep the
+attribution described in [NOTICE](NOTICE): "Based on Media Grabber by Matily".
+
+Versions 1.2.0 and earlier were released under the MIT License.
 
 <div align="center">
 

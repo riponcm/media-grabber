@@ -1,0 +1,26 @@
+Media Grabber
+Copyright (C) 2026 Matily (https://matily.org)
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Additional term under section 7(b) of the GNU General Public License:
+
+  Any copy or modified version of this program, and any work based on it, must
+  preserve this copyright notice and the following author attribution in its
+  source code and in its user-visible "about", credits or store description
+  text, where it has one:
+
+    Based on Media Grabber by Matily - https://github.com/riponcm/media-grabber
+
+Versions released before this notice (1.2.0 and earlier) were published under
+the MIT License, and copies of those versions remain under that license.
+
+Third-party components bundled with this program keep their own licenses; see
+THIRD-PARTY-NOTICES.md.
