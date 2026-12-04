@@ -3,7 +3,7 @@
   "name": "Media Grabber - Video & Audio Downloader",
   "version": "1.2.0",
   "author": "Matily",
-  "description": "Video and audio downloader for the web. Detect and save media from any page, with HLS/DASH (m3u8) support via FFmpeg.",
+  "description": "Free, open-source video and audio downloader. Saves videos as one MP4, HLS (m3u8) streams as MP4, and audio as MP3.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
