@@ -75,6 +75,33 @@ if (state === "sniff") {
   const song = (id, t, name) => mk(id, t, { duration: 204, best: f(name), sources: [f(name)], audio: f(name) });
   videos.splice(0, videos.length, Object.assign(song("s1", "Playing song", "song.m4a"), { active: true }), song("s2", "Earlier song (real file)", "song.m4a"), song("s3", "Earlier song (scrambled)", "scrambled.m4a"));
 }
+// Store screenshots: neutral sample data with drawn thumbnails. ?state=store-video|store-song|store-capture  &q=1 opens qualities
+const scene = (a, b, c, d, sun) => "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="192" height="108" fill="url(#s)"/><circle cx="138" cy="38" r="15" fill="${sun}" opacity="0.9"/><path d="M0 80 L42 48 L78 74 L116 40 L160 70 L192 56 L192 108 L0 108Z" fill="${c}"/><path d="M0 94 L54 70 L102 90 L150 72 L192 88 L192 108 L0 108Z" fill="${d}"/></svg>`);
+const cover = "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108"><defs><radialGradient id="r" cx="0.35" cy="0.4" r="0.9"><stop offset="0" stop-color="#fde68a"/><stop offset="0.45" stop-color="#f97316"/><stop offset="1" stop-color="#7c3aed"/></radialGradient></defs><rect width="192" height="108" fill="url(#r)"/><circle cx="96" cy="54" r="30" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="2"/><circle cx="96" cy="54" r="6" fill="#fff" fill-opacity="0.8"/></svg>`);
+if (state === "store-video") {
+  const v1080 = src({ url: "https://cdn.example.com/v/launch-1080.mp4", height: 1080, quality: "1080p", size: 50331648 });
+  const v720 = src({ url: "https://cdn.example.com/v/launch-720.mp4", height: 720, quality: "720p", size: 28311552 });
+  const v480 = src({ url: "https://cdn.example.com/v/launch-480.mp4", height: 480, quality: "480p", size: 14680064 });
+  const v4k = src({ url: "https://cdn.example.com/v/launch-2160.mp4", height: 2160, quality: "2160p", size: 167772160 });
+  const one = params.get("q") === "1";
+  videos.splice(0, videos.length,
+    mk("a", "Product launch walkthrough", { active: true, thumbnail: scene("#a5b4fc", "#f0abfc", "#6d28d9", "#4c1d95", "#fef3c7"), duration: 252,
+      best: one ? v4k : v1080, sources: one ? [v4k, v1080, v720, v480] : [v1080, v720, v480], audio: src({ url: "https://cdn.example.com/v/launch-audio.m4a", type: "audio/mp4" }) }),
+    mk("b", "Team update for the spring release", { thumbnail: scene("#7dd3fc", "#bae6fd", "#0f766e", "#134e4a", "#ffffff"), best: src({ kind: "hls", url: "https://cdn.example.com/h/b.m3u8", height: 1080, quality: "1080p" }), sources: [] }),
+    mk("c", "Design review highlights", { thumbnail: scene("#fdba74", "#fecaca", "#9a3412", "#7c2d12", "#fff7ed"), best: v720, sources: [v720] }),
+    mk("d", "Customer interview, part one", { thumbnail: scene("#c4b5fd", "#e9d5ff", "#3730a3", "#1e1b4b", "#fde68a"), best: v720, sources: [v720] }));
+}
+if (state === "store-song") {
+  const m = src({ url: "https://cdn.example.com/s/morning.m4a", type: "audio/mp4", size: 3460000 });
+  videos.splice(0, videos.length, mk("s", "Morning light (acoustic)", { active: true, thumbnail: cover, duration: 204, best: m, sources: [m], audio: m }));
+}
+if (state === "store-capture") {
+  const c = mk("p", "Lecture: introduction to statistics", { active: true, partial: true, duration: 2712, thumbnail: scene("#bbf7d0", "#d9f99d", "#15803d", "#14532d", "#fefce8"),
+    best: src({ kind: "capture", type: "video/mp4", streamId: "s1", height: 1080, quality: "1080p", size: 96468992, hasAudio: true, captured: 1146, total: 2712, capturing: true }), sources: [] });
+  videos.splice(0, videos.length, c);
+}
 if (state === "cap-live") videos.splice(0, videos.length, cap(95, null));
 const data = state === "empty" ? { videos: [] } : state === "partial" ? { videos: [videos[7], videos[8]] } : { videos };
 
@@ -87,6 +114,7 @@ window.chrome = {
 </script>
 <script src="../src/popup.js"></script>
 <script>
+if (params.get("q") === "1") setTimeout(() => { const c = document.querySelector(".chevbtn"); if (c) c.click(); }, 50);
 if (params.get("expand") === "1") {
   setTimeout(() => {
     const c = document.querySelector(".chevbtn"); if (c) c.click();

@@ -68,23 +68,27 @@ _An open-source project by **[Matily](https://matily.org)**, a non-profit that b
 
 <div align="center">
 
-<img src="assets/demo.gif" alt="Media Grabber video downloader extension detecting a video and saving it in one click" width="720" />
-
-<br /><br />
-
-<img src="assets/screenshot-detect.png" alt="Video downloader Chrome extension popup with detected media, quality and file size" width="820" />
+<img src="assets/screenshot-one-click.png" alt="Video downloader Chrome extension popup: the playing video with Download video and Audio only buttons" width="820" />
 
 <br />
 
-<img src="assets/screenshot-quality.png" alt="Choosing 1080p or 720p quality before downloading a video" width="820" />
+<img src="assets/screenshot-quality.png" alt="Choosing 4K, 1080p, 720p or 480p quality before downloading a video" width="820" />
+
+<br />
+
+<img src="assets/screenshot-mp3.png" alt="Saving a song as MP3 from a web page" width="820" />
+
+<br />
+
+<img src="assets/screenshot-capture.png" alt="Capturing a whole video at high speed from a player with no download link" width="820" />
+
+<br />
+
+<img src="assets/screenshot-streams.png" alt="HLS m3u8 stream being joined into one MP4 file in the browser" width="820" />
 
 <br />
 
 <img src="assets/screenshot-recorder.png" alt="Browser tab audio recorder with a live waveform" width="820" />
-
-<br />
-
-<img src="assets/screenshot-streams.png" alt="HLS m3u8 stream being downloaded and saved as one MP4 file" width="820" />
 
 </div>
 
@@ -251,8 +255,7 @@ You may use, study, change and share Media Grabber. If you distribute it or a ve
 based on it, you must release your source code under the same license and keep the
 attribution described in [NOTICE](NOTICE): "Based on Media Grabber by Matily".
 
-Versions 1.2.0 and earlier were released under the MIT License. Bundled third-party
-components keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Bundled third-party components keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 <div align="center">
 
